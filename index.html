@@ -1,0 +1,1414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PhishGuard AI — Threat Console</title>
+<style>
+/* ============================================================
+   PHISHGUARD AI — FLAT DARK SECURITY INTERFACE
+   Fonts: Supreme Spike (display), Ramsey Test (accent),
+          Mera Pro (UI), Delta (body), Monospace (technical)
+   No font files are present in this single-file build, so each
+   role falls back to a plain safe system fallback ONLY.
+   No external font services are loaded.
+   ============================================================ */
+
+:root{
+  --background:#080B08;
+  --surface:#101510;
+  --surface-2:#0C110C;
+  --text-primary:#F2F4E8;
+  --text-secondary:#92998A;
+  --accent-primary:#B7C83A;
+  --accent-bright:#D1E231;
+  --accent-dark:#74851F;
+  --border:#28301A;
+
+  --sev-safe:#4FA96B;
+  --sev-low:#7FA35C;
+  --sev-medium:#C9B23A;
+  --sev-high:#D08A32;
+  --sev-critical:#C6483C;
+
+  /* Typography roles — approved families with plain safe fallbacks */
+  --font-display:"Supreme Spike", Impact, "Arial Black", sans-serif;
+  --font-accent:"Ramsey Test", Verdana, sans-serif;
+  --font-ui:"Mera Pro", Arial, sans-serif;
+  --font-body:"Delta", Arial, sans-serif;
+  --font-mono:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --sidebar-w:248px;
+  --topbar-h:60px;
+  --radius:3px;
+}
+
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{max-width:100%;overflow-x:hidden;}
+body{
+  background:var(--background);
+  color:var(--text-primary);
+  font-family:var(--font-body);
+  font-size:clamp(.95rem,.93rem + .1vw,1.05rem);
+  line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+button,input,select,textarea{font:inherit;color:inherit;}
+a{color:inherit;text-decoration:none;}
+svg{display:block;flex:none;}
+:focus-visible{outline:2px solid var(--accent-bright);outline-offset:2px;}
+
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;}
+
+/* ---------- Typography roles ---------- */
+.t-display{font-family:var(--font-display);letter-spacing:.01em;line-height:.92;text-transform:uppercase;}
+.t-accent{font-family:var(--font-accent);letter-spacing:.14em;text-transform:uppercase;font-size:.66rem;}
+.t-ui{font-family:var(--font-ui);}
+.mono{font-family:var(--font-mono);font-size:.82rem;letter-spacing:-.01em;}
+
+h1,h2,h3,h4,th,label,button,nav,.t-ui{font-family:var(--font-ui);}
+h1{font-size:clamp(2.25rem,1.6rem + 2vw,4rem);font-weight:600;letter-spacing:-.02em;line-height:1.05;}
+h2{font-size:clamp(1.75rem,1.4rem + 1vw,2.75rem);font-weight:600;letter-spacing:-.015em;}
+h3{font-size:clamp(1.35rem,1.2rem + .4vw,1.75rem);font-weight:600;letter-spacing:-.01em;}
+
+/* ============================================================
+   APPLICATION SHELL
+   ============================================================ */
+.app{display:flex;min-height:100vh;}
+
+/* Sidebar */
+.sidebar{
+  width:var(--sidebar-w);flex:none;background:var(--surface);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  position:fixed;inset:0 auto 0 0;z-index:60;
+  transform:translateX(0);transition:transform .22s ease;
+}
+.brand{
+  height:var(--topbar-h);display:flex;align-items:center;gap:10px;
+  padding:0 16px;border-bottom:1px solid var(--border);
+}
+.brand-mark{width:28px;height:28px;flex:none;}
+.brand-name{font-family:var(--font-ui);font-weight:700;font-size:.95rem;letter-spacing:.02em;}
+.brand-name span{color:var(--accent-primary);}
+.nav{padding:14px 10px;overflow-y:auto;flex:1;}
+.nav-label{font-family:var(--font-accent);font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:var(--text-secondary);padding:12px 10px 6px;}
+.nav-item{
+  display:flex;align-items:center;gap:10px;width:100%;
+  padding:8px 10px;border-radius:var(--radius);border:1px solid transparent;
+  background:none;color:var(--text-secondary);cursor:pointer;
+  font-family:var(--font-ui);font-size:.88rem;font-weight:500;text-align:left;
+  transition:background .14s ease,color .14s ease,border-color .14s ease;
+}
+.nav-item:hover{background:var(--surface-2);color:var(--text-primary);}
+.nav-item[aria-current="page"]{background:#151B12;color:var(--text-primary);border-color:var(--border);}
+.nav-item[aria-current="page"] .ic{color:var(--accent-primary);}
+.ic{width:16px;height:16px;color:currentColor;}
+.nav-count{margin-left:auto;font-family:var(--font-mono);font-size:.7rem;color:var(--text-secondary);border:1px solid var(--border);border-radius:2px;padding:0 5px;}
+.sidebar-foot{border-top:1px solid var(--border);padding:12px;display:flex;gap:10px;align-items:center;}
+.avatar{width:30px;height:30px;flex:none;border:1px solid var(--border);border-radius:2px;background:#151B12;display:grid;place-items:center;font-family:var(--font-ui);font-size:.72rem;font-weight:700;color:var(--accent-primary);}
+.who{min-width:0;}
+.who b{display:block;font-family:var(--font-ui);font-size:.8rem;font-weight:600;}
+.who small{color:var(--text-secondary);font-size:.72rem;}
+
+/* Main */
+.main{flex:1;min-width:0;margin-left:var(--sidebar-w);display:flex;flex-direction:column;}
+.topbar{
+  height:var(--topbar-h);position:sticky;top:0;z-index:50;
+  background:var(--surface);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:12px;padding:0 16px;
+}
+.icon-btn{
+  width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--border);
+  background:var(--surface-2);border-radius:var(--radius);cursor:pointer;color:var(--text-secondary);
+  position:relative;transition:color .14s,border-color .14s;
+}
+.icon-btn:hover{color:var(--text-primary);border-color:var(--accent-dark);}
+.burger{display:none;}
+.crumb{font-family:var(--font-ui);font-size:.82rem;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.crumb b{color:var(--text-primary);font-weight:600;}
+.search{
+  margin-left:auto;display:flex;align-items:center;gap:8px;
+  background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius);
+  padding:0 10px;height:34px;width:min(320px,38vw);
+}
+.search input{background:none;border:0;outline:none;width:100%;font-family:var(--font-mono);font-size:.8rem;}
+.search input::placeholder{color:var(--text-secondary);font-family:var(--font-ui);}
+.dot{position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:var(--sev-critical);border:1px solid var(--surface);}
+
+.content{padding:22px 20px 56px;max-width:1520px;width:100%;}
+.page{display:none;}
+.page.active{display:block;animation:fade .22s ease;}
+@keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+
+.page-head{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between;padding-bottom:16px;border-bottom:1px solid var(--border);margin-bottom:20px;}
+.page-head p{color:var(--text-secondary);max-width:62ch;font-size:.92rem;margin-top:6px;}
+
+/* Buttons */
+.btn{
+  display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border-radius:var(--radius);
+  border:1px solid var(--border);background:var(--surface-2);color:var(--text-primary);
+  font-family:var(--font-ui);font-size:.82rem;font-weight:600;cursor:pointer;
+  transition:border-color .14s,background .14s,color .14s;
+}
+.btn:hover{border-color:var(--accent-dark);background:#151B12;}
+.btn-primary{background:var(--accent-primary);border-color:var(--accent-primary);color:#0A0D07;}
+.btn-primary:hover{background:var(--accent-bright);border-color:var(--accent-bright);}
+.btn:disabled{opacity:.45;cursor:not-allowed;}
+.btn-sm{padding:5px 9px;font-size:.75rem;}
+
+/* Cards / grid */
+.grid{display:grid;gap:14px;}
+.g4{grid-template-columns:repeat(4,1fr);}
+.g3{grid-template-columns:repeat(3,1fr);}
+.g2{grid-template-columns:repeat(2,1fr);}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid var(--border);}
+.card-h h3{font-size:.92rem;font-weight:600;letter-spacing:0;}
+.card-b{padding:14px;}
+
+.stat{padding:14px;}
+.stat .k{display:flex;align-items:center;justify-content:space-between;font-family:var(--font-ui);font-size:.74rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-secondary);}
+.stat .v{font-family:var(--font-ui);font-size:2rem;font-weight:700;letter-spacing:-.03em;margin-top:8px;line-height:1;}
+.stat .v.display{font-family:var(--font-display);font-size:clamp(2.6rem,2rem + 1.6vw,3.4rem);}
+.stat .d{margin-top:7px;font-size:.78rem;color:var(--text-secondary);}
+.delta{font-family:var(--font-mono);font-size:.74rem;padding:1px 5px;border:1px solid var(--border);border-radius:2px;}
+.up{color:var(--sev-critical);}
+.down{color:var(--sev-safe);}
+
+/* Severity badge */
+.badge{
+  display:inline-flex;align-items:center;gap:5px;padding:2px 7px;border-radius:2px;
+  border:1px solid var(--border);background:var(--surface-2);
+  font-family:var(--font-ui);font-size:.68rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+  white-space:nowrap;
+}
+.badge .sq{width:7px;height:7px;flex:none;}
+.sev-SAFE{color:var(--sev-safe);border-color:#1F3A28;}      .sev-SAFE .sq{background:var(--sev-safe);border-radius:50%;}
+.sev-LOW{color:var(--sev-low);border-color:#2B3A1F;}        .sev-LOW .sq{background:var(--sev-low);border-radius:50%;}
+.sev-MEDIUM{color:var(--sev-medium);border-color:#3D3718;}  .sev-MEDIUM .sq{background:var(--sev-medium);clip-path:polygon(50% 0,100% 100%,0 100%);}
+.sev-HIGH{color:var(--sev-high);border-color:#3E2C14;}      .sev-HIGH .sq{background:var(--sev-high);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);}
+.sev-CRITICAL{color:var(--sev-critical);border-color:#43201C;} .sev-CRITICAL .sq{background:var(--sev-critical);}
+.badge-status{color:var(--text-secondary);}
+
+/* Table */
+.table-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;min-width:880px;}
+thead th{
+  font-family:var(--font-ui);font-size:.7rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;
+  color:var(--text-secondary);text-align:left;padding:10px 14px;border-bottom:1px solid var(--border);
+  background:var(--surface-2);white-space:nowrap;
+}
+th.sortable{cursor:pointer;user-select:none;}
+th.sortable:hover{color:var(--text-primary);}
+th .arrow{opacity:.35;margin-left:4px;font-size:.7rem;}
+th[aria-sort="ascending"] .arrow,th[aria-sort="descending"] .arrow{opacity:1;color:var(--accent-primary);}
+tbody td{padding:11px 14px;border-bottom:1px solid var(--border);font-size:.85rem;vertical-align:middle;}
+tbody tr:hover{background:#0D120C;}
+tbody tr:last-child td{border-bottom:0;}
+.cell-sub{display:block;color:var(--text-secondary);font-size:.75rem;margin-top:2px;}
+
+/* Filter bar */
+.filterbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--border);}
+.field{display:flex;align-items:center;gap:7px;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius);padding:0 9px;height:32px;}
+.field input,.field select{background:none;border:0;outline:none;font-family:var(--font-ui);font-size:.8rem;min-width:0;}
+.field select{color:var(--text-primary);cursor:pointer;padding-right:2px;}
+.field select option{background:#101510;}
+.chip{
+  padding:5px 10px;border:1px solid var(--border);background:var(--surface-2);border-radius:2px;cursor:pointer;
+  font-family:var(--font-ui);font-size:.74rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--text-secondary);
+}
+.chip[aria-pressed="true"]{color:#0A0D07;background:var(--accent-primary);border-color:var(--accent-primary);}
+
+/* Risk score block */
+.riskblock{display:flex;flex-wrap:wrap;gap:22px;align-items:center;padding:18px;}
+.riskscore{display:flex;align-items:baseline;gap:6px;}
+.riskscore .num{font-family:var(--font-display);font-size:clamp(3.4rem,2.2rem + 6vw,7rem);line-height:.85;color:var(--sev-critical);}
+.riskscore .den{font-family:var(--font-ui);font-size:1.1rem;color:var(--text-secondary);font-weight:600;}
+.risk-meta{min-width:200px;flex:1;}
+.risk-class{font-family:var(--font-ui);font-size:1.2rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--sev-critical);}
+.risk-exp{color:var(--text-secondary);font-size:.88rem;margin-top:6px;max-width:52ch;}
+.meter{height:6px;background:#151B12;border:1px solid var(--border);border-radius:2px;overflow:hidden;margin-top:12px;}
+.meter i{display:block;height:100%;background:var(--sev-critical);width:0;transition:width 1s ease;}
+
+/* Bars chart */
+.bars{display:flex;align-items:flex-end;gap:6px;height:170px;padding-top:8px;}
+.bars .col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:3px;height:100%;}
+.bars .seg{width:100%;border-radius:1px;transition:height .5s ease;}
+.bars .lbl{font-family:var(--font-mono);font-size:.63rem;color:var(--text-secondary);text-align:center;padding-top:6px;}
+.legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;}
+.legend span{display:flex;align-items:center;gap:6px;font-family:var(--font-ui);font-size:.72rem;color:var(--text-secondary);}
+.legend i{width:9px;height:9px;display:block;}
+
+/* Progress rows */
+.prow{display:flex;flex-direction:column;gap:5px;padding:9px 0;border-bottom:1px solid var(--border);}
+.prow:last-child{border-bottom:0;}
+.prow .top{display:flex;justify-content:space-between;gap:10px;font-family:var(--font-ui);font-size:.82rem;font-weight:600;}
+.prow .top em{font-style:normal;font-family:var(--font-mono);font-size:.78rem;color:var(--text-secondary);}
+.track{height:5px;background:#151B12;border:1px solid var(--border);border-radius:2px;overflow:hidden;}
+.track i{display:block;height:100%;background:var(--accent-primary);}
+
+/* Alerts */
+.alert{display:flex;gap:12px;padding:13px 14px;border-bottom:1px solid var(--border);}
+.alert:last-child{border-bottom:0;}
+.alert .ai{width:30px;height:30px;flex:none;display:grid;place-items:center;border:1px solid var(--border);border-radius:2px;background:var(--surface-2);}
+.alert h4{font-size:.87rem;font-weight:600;display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+.alert p{color:var(--text-secondary);font-size:.82rem;margin-top:3px;}
+.alert time{font-family:var(--font-mono);font-size:.72rem;color:var(--text-secondary);}
+.alert-actions{margin-top:8px;display:flex;gap:7px;flex-wrap:wrap;}
+
+/* Pipeline */
+.pipe{display:flex;flex-direction:column;gap:2px;}
+.pstep{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);}
+.pstep:last-child{border-bottom:0;}
+.pstep .n{width:22px;height:22px;flex:none;display:grid;place-items:center;border:1px solid var(--border);border-radius:2px;font-family:var(--font-mono);font-size:.7rem;color:var(--text-secondary);}
+.pstep .t{font-family:var(--font-ui);font-size:.84rem;font-weight:600;}
+.pstep .s{margin-left:auto;font-family:var(--font-mono);font-size:.72rem;color:var(--text-secondary);}
+.pstep[data-state="done"] .n{border-color:var(--accent-dark);color:var(--accent-primary);}
+.pstep[data-state="active"] .n{border-color:var(--accent-bright);color:var(--accent-bright);}
+.pstep[data-state="active"] .s{color:var(--accent-bright);}
+.spin{width:12px;height:12px;border:2px solid var(--border);border-top-color:var(--accent-bright);border-radius:50%;animation:sp .7s linear infinite;display:inline-block;}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* KV list */
+.kv{display:grid;grid-template-columns:150px 1fr;gap:0;}
+.kv dt{padding:8px 0;border-bottom:1px solid var(--border);font-family:var(--font-ui);font-size:.76rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--text-secondary);}
+.kv dd{padding:8px 0;border-bottom:1px solid var(--border);font-family:var(--font-mono);font-size:.8rem;word-break:break-all;}
+.kv dt:last-of-type,.kv dd:last-of-type{border-bottom:0;}
+
+/* Timeline */
+.tl{position:relative;padding-left:18px;}
+.tl:before{content:"";position:absolute;left:4px;top:4px;bottom:4px;width:1px;background:var(--border);}
+.tl li{list-style:none;position:relative;padding:0 0 15px;}
+.tl li:before{content:"";position:absolute;left:-18px;top:6px;width:9px;height:9px;background:var(--surface);border:1px solid var(--accent-dark);border-radius:50%;}
+.tl b{font-family:var(--font-ui);font-size:.84rem;display:block;}
+.tl time{font-family:var(--font-mono);font-size:.72rem;color:var(--text-secondary);}
+.tl p{font-size:.82rem;color:var(--text-secondary);}
+
+/* Tabs */
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--border);overflow-x:auto;}
+.tab{padding:9px 13px;background:none;border:0;border-bottom:2px solid transparent;color:var(--text-secondary);font-family:var(--font-ui);font-size:.83rem;font-weight:600;cursor:pointer;white-space:nowrap;}
+.tab[aria-selected="true"]{color:var(--text-primary);border-bottom-color:var(--accent-primary);}
+.tab:hover{color:var(--text-primary);}
+
+/* Empty / states */
+.empty{padding:40px 20px;text-align:center;color:var(--text-secondary);}
+.empty h4{font-size:1rem;color:var(--text-primary);margin-bottom:6px;}
+.note{font-size:.8rem;color:var(--text-secondary);}
+
+/* Toast */
+.toasts{position:fixed;right:16px;bottom:16px;z-index:200;display:flex;flex-direction:column;gap:8px;max-width:min(360px,90vw);}
+.toast{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--accent-primary);border-radius:var(--radius);padding:10px 12px;font-size:.84rem;animation:fade .18s ease;}
+.toast b{font-family:var(--font-ui);display:block;font-size:.82rem;}
+.toast small{color:var(--text-secondary);}
+
+/* Overlay */
+.scrim{position:fixed;inset:0;background:rgba(8,11,8,.72);z-index:55;display:none;}
+.scrim.on{display:block;}
+
+/* Drawer / modal */
+.modal{position:fixed;inset:0;z-index:120;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(8,11,8,.78);}
+.modal.on{display:flex;}
+.modal-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);width:min(620px,100%);max-height:88vh;overflow:auto;}
+
+/* Forms */
+.form-row{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;}
+.form-row label{font-family:var(--font-ui);font-size:.78rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--text-secondary);}
+.input{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius);padding:9px 11px;font-family:var(--font-mono);font-size:.84rem;width:100%;}
+.input:focus{border-color:var(--accent-dark);outline:none;}
+.hint{font-size:.76rem;color:var(--text-secondary);}
+.err{font-size:.78rem;color:var(--sev-critical);}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid var(--border);}
+.switch:last-child{border-bottom:0;}
+.switch b{font-family:var(--font-ui);font-size:.85rem;font-weight:600;display:block;}
+.switch small{color:var(--text-secondary);font-size:.78rem;}
+.tgl{width:40px;height:22px;border:1px solid var(--border);background:var(--surface-2);border-radius:2px;position:relative;cursor:pointer;flex:none;}
+.tgl:after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;background:var(--text-secondary);transition:.16s;}
+.tgl[aria-checked="true"]{border-color:var(--accent-dark);background:#1A2113;}
+.tgl[aria-checked="true"]:after{left:20px;background:var(--accent-bright);}
+
+/* Responsive */
+@media (max-width:1200px){.g4{grid-template-columns:repeat(2,1fr);}}
+@media (max-width:1000px){.g3{grid-template-columns:1fr;}.g2{grid-template-columns:1fr;}}
+@media (max-width:860px){
+  .sidebar{transform:translateX(-100%);}
+  .sidebar.open{transform:translateX(0);}
+  .main{margin-left:0;}
+  .burger{display:grid;}
+  .search{width:auto;flex:1;min-width:0;}
+  .kv{grid-template-columns:1fr;}
+  .kv dt{border-bottom:0;padding-bottom:0;}
+}
+@media (max-width:620px){
+  .g4{grid-template-columns:1fr;}
+  .content{padding:16px 13px 48px;}
+  .crumb{display:none;}
+}
+</style>
+</head>
+<body>
+
+<div class="scrim" id="scrim"></div>
+
+<div class="app">
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M12 2 4 5v6.5c0 4.8 3.3 8.9 8 10.5 4.7-1.6 8-5.7 8-10.5V5l-8-3Z" stroke="#B7C83A" stroke-width="1.4" stroke-linejoin="round"/>
+        <path d="M8.6 12.1l2.3 2.3 4.5-4.6" stroke="#D1E231" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div class="brand-name">PHISH<span>GUARD</span> AI</div>
+    </div>
+
+    <nav class="nav" id="nav">
+      <div class="nav-label">Operations</div>
+      <button class="nav-item" data-route="dashboard" aria-current="page">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="7" height="8" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="11" width="7" height="10" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+        Dashboard
+      </button>
+      <button class="nav-item" data-route="verify">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
+        Domain Verification
+      </button>
+      <button class="nav-item" data-route="threats">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3 3 20h18L12 3Z"/><path d="M12 10v4"/><path d="M12 17h.01"/></svg>
+        Threat Discovery <span class="nav-count" id="navThreats">0</span>
+      </button>
+      <button class="nav-item" data-route="investigation">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4h10l6 6v10H4z"/><path d="M14 4v6h6"/><path d="M8 14h6"/><path d="M8 17h4"/></svg>
+        Investigations
+      </button>
+      <div class="nav-label">Intelligence</div>
+      <button class="nav-item" data-route="brand">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3 4 6v6c0 4.4 3.3 8.2 8 9 4.7-.8 8-4.6 8-9V6l-8-3Z"/></svg>
+        Brand Monitoring
+      </button>
+      <button class="nav-item" data-route="alerts">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M18 9a6 6 0 1 0-12 0c0 5-2 6-2 6h16s-2-1-2-6Z"/><path d="M10.5 20a2 2 0 0 0 3 0"/></svg>
+        Alerts <span class="nav-count" id="navAlerts">0</span>
+      </button>
+      <button class="nav-item" data-route="reports">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 3h9l5 5v13H5z"/><path d="M8 13h8M8 17h5M8 9h3"/></svg>
+        Reports
+      </button>
+      <div class="nav-label">System</div>
+      <button class="nav-item" data-route="settings">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1A1.6 1.6 0 0 0 7.5 19.4l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 3 14a2 2 0 1 1 0-4 1.6 1.6 0 0 0 1.7-2.7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 10 3a2 2 0 1 1 4 0 1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.6 1.6 0 0 0 21 10a2 2 0 1 1 0 4 1.6 1.6 0 0 0-1.6 1Z"/></svg>
+        Settings
+      </button>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="avatar" aria-hidden="true">AR</div>
+      <div class="who">
+        <b>A. Reyes</b>
+        <small>SOC Tier‑2 Analyst</small>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn burger" id="burger" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <div class="crumb" id="crumb">Operations / <b>Dashboard</b></div>
+
+      <form class="search" id="globalSearchForm" role="search">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" stroke-width="1.6" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
+        <label class="sr-only" for="globalSearch">Search domains, brands or indicators</label>
+        <input id="globalSearch" placeholder="Search domain, brand, IOC…" autocomplete="off" />
+      </form>
+
+      <button class="icon-btn" id="alertsBtn" aria-label="Open alerts (3 unread)">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M18 9a6 6 0 1 0-12 0c0 5-2 6-2 6h16s-2-1-2-6Z"/><path d="M10.5 20a2 2 0 0 0 3 0"/></svg>
+        <span class="dot" id="alertDot"></span>
+      </button>
+      <button class="icon-btn" id="userBtn" aria-label="Account menu">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="3.4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
+      </button>
+    </header>
+
+    <main class="content" id="content">
+
+      <!-- ========== DASHBOARD ========== -->
+      <section class="page active" id="page-dashboard" aria-labelledby="dash-h">
+        <div class="page-head">
+          <div>
+            <div class="t-accent" style="color:var(--accent-primary)">AI Threat Posture</div>
+            <h1 id="dash-h" style="margin-top:6px">Detection Overview</h1>
+            <p>Live posture across monitored brands, registrar feeds and certificate-transparency streams. Figures refresh on each ingestion cycle.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn" id="refreshBtn">
+              <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg>
+              Refresh feed
+            </button>
+            <button class="btn btn-primary" data-goto="verify">Verify a domain</button>
+          </div>
+        </div>
+
+        <div class="grid g4">
+          <div class="card stat">
+            <div class="k">Domains Scanned <span class="delta down">−2.1%</span></div>
+            <div class="v mono" style="font-family:var(--font-ui)">184,породы</div>
+            <div class="d">Last 24 hours across 9 feeds</div>
+          </div>
+          <div class="card stat">
+            <div class="k">Active Threats <span class="delta up">+18</span></div>
+            <div class="v">312</div>
+            <div class="d">Unresolved, requires triage</div>
+          </div>
+          <div class="card stat">
+            <div class="k">Critical Now</div>
+            <div class="v display" style="color:var(--sev-critical)">27</div>
+            <div class="d">Live credential-harvesting kits</div>
+          </div>
+          <div class="card stat">
+            <div class="k">Takedowns Filed <span class="delta down">−4</span></div>
+            <div class="v">86</div>
+            <div class="d">42 confirmed offline this week</div>
+          </div>
+        </div>
+
+        <div class="grid g3" style="margin-top:14px">
+          <div class="card" style="grid-column:span 2">
+            <div class="card-h">
+              <h3>Detections by severity — 7 day window</h3>
+              <span class="note mono" id="chartTotal"></span>
+            </div>
+            <div class="card-b">
+              <div class="bars" id="bars" role="img" aria-label="Stacked bar chart of daily detections by severity over seven days"></div>
+              <div style="display:flex;gap:6px" id="barLabels"></div>
+              <div class="legend">
+                <span><i style="background:var(--sev-critical)"></i>Critical</span>
+                <span><i style="background:var(--sev-high);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)"></i>High</span>
+                <span><i style="background:var(--sev-medium);clip-path:polygon(50% 0,100% 100%,0 100%)"></i>Medium</span>
+                <span><i style="background:var(--sev-low);border-radius:50%"></i>Low</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-h"><h3>Attention required</h3></div>
+            <div class="card-b">
+              <div class="prow"><div class="top"><span>Unreviewed critical</span><em>27 / 312</em></div><div class="track"><i style="width:9%;background:var(--sev-critical)"></i></div></div>
+              <div class="prow"><div class="top"><span>Awaiting evidence capture</span><em>41</em></div><div class="track"><i style="width:34%;background:var(--sev-high)"></i></div></div>
+              <div class="prow"><div class="top"><span>Takedown SLA breach risk</span><em>6</em></div><div class="track"><i style="width:12%;background:var(--sev-medium)"></i></div></div>
+              <div class="prow"><div class="top"><span>Model confidence &lt; 0.70</span><em>18</em></div><div class="track"><i style="width:21%"></i></div></div>
+              <button class="btn btn-sm" style="margin-top:12px" data-goto="threats">Open triage queue</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid g3" style="margin-top:14px">
+          <div class="card" style="grid-column:span 2">
+            <div class="card-h">
+              <h3>Highest-priority threats</h3>
+              <button class="btn btn-sm" data-goto="threats">View all</button>
+            </div>
+            <div class="table-wrap">
+              <table id="dashTable">
+                <caption class="sr-only">Highest priority detected phishing domains</caption>
+                <thead><tr><th scope="col">Domain</th><th scope="col">Risk</th><th scope="col">Target brand</th><th scope="col">First seen</th><th scope="col">Status</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-h"><h3>Recent alerts</h3><button class="btn btn-sm" data-goto="alerts">All</button></div>
+            <div id="dashAlerts"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== VERIFY ========== -->
+      <section class="page" id="page-verify" aria-labelledby="ver-h">
+        <div class="page-head">
+          <div>
+            <div class="t-accent" style="color:var(--accent-primary)">Single Domain Assessment</div>
+            <h1 id="ver-h" style="margin-top:6px">Domain Verification</h1>
+            <p>Submit a hostname to run the full analysis pipeline: DNS resolution, WHOIS age, certificate inspection, visual similarity and the ML risk model.</p>
+          </div>
+        </div>
+
+        <div class="grid g2">
+          <div class="card">
+            <div class="card-h"><h3>Analyze hostname</h3></div>
+            <div class="card-b">
+              <form id="verifyForm" novalidate>
+                <div class="form-row">
+                  <label for="domainInput">Domain or URL</label>
+                  <input class="input" id="domainInput" placeholder="secure-login.example-bank.co" aria-describedby="domainHint domainErr" autocomplete="off" />
+                  <span class="hint" id="domainHint">Registrable hostnames only. Punycode is normalised automatically.</span>
+                  <span class="err" id="domainErr" role="alert" hidden></span>
+                </div>
+                <div class="form-row">
+                  <label for="brandSelect">Compare against brand</label>
+                  <select class="input" id="brandSelect" style="font-family:var(--font-ui)">
+                    <option>Northbank Financial</option>
+                    <option>Meridian Pay</option>
+                    <option>Orbit Logistics</option>
+                    <option>Halcyon Health</option>
+                    <option>No brand comparison</option>
+                  </select>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                  <button class="btn btn-primary" type="submit" id="runBtn">Run analysis</button>
+                  <button class="btn" type="button" id="sampleBtn">Load sample</button>
+                  <button class="btn" type="reset" id="resetBtn">Clear</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-h">
+              <h3>Analysis pipeline</h3>
+              <span class="t-accent" style="color:var(--accent-primary)" id="pipeState">Idle</span>
+            </div>
+            <div class="card-b">
+              <div class="pipe" id="pipe"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" id="verifyResult" style="margin-top:14px" hidden>
+          <div class="card-h">
+            <h3>Assessment result</h3>
+            <button class="btn btn-sm" id="openInvestigation">Open investigation</button>
+          </div>
+          <div class="riskblock">
+            <div class="riskscore">
+              <span class="num" id="vScore">0</span>
+              <span class="den">/ 100</span>
+            </div>
+            <div class="risk-meta">
+              <div class="risk-class" id="vClass">CRITICAL</div>
+              <p class="risk-exp" id="vExp">Composite score derived from lexical similarity, infrastructure reputation, certificate age and rendered-page comparison.</p>
+              <div class="meter"><i id="vMeter"></i></div>
+            </div>
+            <div style="min-width:240px;flex:1">
+              <dl class="kv">
+                <dt>Hostname</dt><dd id="vHost">—</dd>
+                <dt>Resolved A</dt><dd>203.0.113.47</dd>
+                <dt>Registered</dt><dd>2024-06-02 (6 days)</dd>
+                <dt>Model</dt><dd>pg-detect-v4.2 · conf 0.96</dd>
+              </dl>
+            </div>
+          </div>
+        </div>
+        <div class="card empty" id="verifyEmpty" style="margin-top:14px">
+          <h4>No assessment run yet</h4>
+          <p class="note">Enter a hostname above to generate a risk score, evidence bundle and investigation record.</p>
+        </div>
+      </section>
+
+      <!-- ========== THREATS ========== -->
+      <section class="page" id="page-threats" aria-labelledby="thr-h">
+        <div class="page-head">
+          <div>
+            <div class="t-accent" style="color:var(--accent-primary)">Detection Queue</div>
+            <h1 id="thr-h" style="margin-top:6px">Threat Discovery</h1>
+            <p>Newly observed lookalike domains ranked by model risk. Filter by severity, brand or status, then escalate to investigation.</p>
+          </div>
+          <button class="btn" id="exportThreats">Export CSV</button>
+        </div>
+
+        <div class="card">
+          <div class="filterbar">
+            <div class="field" style="flex:1;min-width:200px">
+              <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" stroke-width="1.6"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
+              <label class="sr-only" for="thrSearch">Filter by domain or brand</label>
+              <input id="thrSearch" placeholder="Filter domain or brand…" style="font-family:var(--font-mono)" />
+            </div>
+            <div class="field">
+              <label class="sr-only" for="thrBrand">Brand</label>
+              <select id="thrBrand"><option value="">All brands</option></select>
+            </div>
+            <div class="field">
+              <label class="sr-only" for="thrStatus">Status</label>
+              <select id="thrStatus">
+                <option value="">All statuses</option>
+                <option>New</option><option>Investigating</option><option>Takedown filed</option><option>Resolved</option>
+              </select>
+            </div>
+            <div role="group" aria-label="Severity filter" style="display:flex;gap:6px;flex-wrap:wrap">
+              <button class="chip" data-sev="CRITICAL" aria-pressed="false">Critical</button>
+              <button class="chip" data-sev="HIGH" aria-pressed="false">High</button>
+              <button class="chip" data-sev="MEDIUM" aria-pressed="false">Medium</button>
+              <button class="chip" data-sev="LOW" aria-pressed="false">Low</button>
+            </div>
+            <button class="btn btn-sm" id="clearFilters">Reset</button>
+          </div>
+
+          <div class="table-wrap">
+            <table id="threatTable">
+              <caption class="sr-only">Discovered suspicious domains</caption>
+              <thead>
+                <tr>
+                  <th scope="col" class="sortable" data-key="domain">Domain <span class="arrow">▲</span></th>
+                  <th scope="col" class="sortable" data-key="score">Risk <span class="arrow">▲</span></th>
+                  <th scope="col" class="sortable" data-key="brand">Target brand <span class="arrow">▲</span></th>
+                  <th scope="col" class="sortable" data-key="firstSeen">First seen <span class="arrow">▲</span></th>
+                  <th scope="col" class="sortable" data-key="ageDays">Registration age <span class="arrow">▲</span></th>
+                  <th scope="col" class="sortable" data-key="status">Status <span class="arrow">▲</span></th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="threatBody"></tbody>
+            </table>
+          </div>
+          <div class="empty" id="threatEmpty" hidden>
+            <h4>No domains match these filters</h4>
+            <p class="note">Adjust severity, brand or status filters to widen the result set.</p>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 14px;border-top:1px solid var(--border);flex-wrap:wrap">
+            <span class="note mono" id="threatCount">—</span>
+            <div style="display:flex;gap:6px">
+              <button class="btn btn-sm" id="prevPage">Previous</button>
+              <button class="btn btn-sm" id="nextPage">Next</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== INVESTIGATION ========== -->
+      <section class="page" id="page-investigation" aria-labelledby="inv-h">
+        <div class="page-head">
+          <div>
+            <div class="t-accent" style="color:var(--accent-primary)">Case PG‑2418</div>
+            <h1 id="inv-h" style="margin-top:6px;font-size:clamp(1.6rem,1.2rem+1.4vw,2.4rem)" class="mono">secure-northbank-verify.com</h1>
+            <p>Credential-harvesting infrastructure impersonating Northbank Financial. Evidence captured 2024‑06‑08 09:12 UTC.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn" data-action="evidence">Download evidence</button>
+            <button class="btn btn-primary" data-action="takedown">File takedown</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="riskblock">
+            <div class="riskscore">
+              <span class="num">98</span><span class="den">/ 100</span>
+            </div>
+            <div class="risk-meta">
+              <div class="risk-class">CRITICAL</div>
+              <p class="risk-exp">Domain registered six days ago, resolves to a bulletproof-hosting ASN, serves a pixel-level clone of the Northbank login page and posts credentials to an off-domain endpoint.</p>
+              <div class="meter"><i style="width:98%"></i></div>
+            </div>
+            <div style="min-width:230px;flex:1">
+              <dl class="kv">
+                <dt>Confidence</dt><dd>0.964</dd>
+                <dt>Model</dt><dd>pg-detect-v4.2</dd>
+                <dt>Case owner</dt><dd>a.reyes@phishguard.io</dd>
+              </dl>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:14px">
+          <div class="tabs" role="tablist" aria-label="Investigation sections">
+            <button class="tab" role="tab" aria-selected="true" data-tab="intel">Domain intelligence</button>
+            <button class="tab" role="tab" aria-selected="false" data-tab="dns">DNS &amp; WHOIS</button>
+            <button class="tab" role="tab" aria-selected="false" data-tab="ssl">SSL / TLS</button>
+            <button class="tab" role="tab" aria-selected="false" data-tab="visual">Web &amp; visual</button>
+            <button class="tab" role="tab" aria-selected="false" data-tab="ml">ML analysis</button>
+            <button class="tab" role="tab" aria-selected="false" data-tab="timeline">Timeline</button>
+            <button class="tab" role="tab" aria-selected="false" data-tab="ioc">Indicators</button>
+          </div>
+
+          <div class="card-b">
+            <div data-panel="intel">
+              <div class="grid g2">
+                <dl class="kv">
+                  <dt>Hostname</dt><dd>secure-northbank-verify.com</dd>
+                  <dt>Registrable</dt><dd>northbank-verify.com</dd>
+                  <dt>Registrar</dt><dd>NameSilo, LLC</dd>
+                  <dt>Created</dt><dd>2024-06-02T04:18:11Z</dd>
+                  <dt>Age</dt><dd>6 days</dd>
+                  <dt>Hosting ASN</dt><dd>AS204601 — SKYNET-HOST</dd>
+                </dl>
+                <div>
+                  <h4 style="font-size:.9rem;margin-bottom:8px">Risk factors</h4>
+                  <div class="prow"><div class="top"><span>Lexical brand similarity</span><em>0.94</em></div><div class="track"><i style="width:94%;background:var(--sev-critical)"></i></div></div>
+                  <div class="prow"><div class="top"><span>Domain age penalty</span><em>0.91</em></div><div class="track"><i style="width:91%;background:var(--sev-critical)"></i></div></div>
+                  <div class="prow"><div class="top"><span>Hosting reputation</span><em>0.88</em></div><div class="track"><i style="width:88%;background:var(--sev-high)"></i></div></div>
+                  <div class="prow"><div class="top"><span>Visual clone score</span><em>0.97</em></div><div class="track"><i style="width:97%;background:var(--sev-critical)"></i></div></div>
+                  <div class="prow"><div class="top"><span>Credential form present</span><em>true</em></div><div class="track"><i style="width:100%;background:var(--sev-critical)"></i></div></div>
+                </div>
+              </div>
+            </div>
+
+            <div data-panel="dns" hidden>
+              <dl class="kv">
+                <dt>A</dt><dd>203.0.113.47</dd>
+                <dt>AAAA</dt><dd>—</dd>
+                <dt>MX</dt><dd>mail.northbank-verify.com (prio 10)</dd>
+                <dt>NS</dt><dd>ns1.cloud-dns-fast.net, ns2.cloud-dns-fast.net</dd>
+                <dt>TXT</dt><dd>v=spf1 +all</dd>
+                <dt>Registrant</dt><dd>REDACTED FOR PRIVACY (Privacy Guard)</dd>
+                <dt>Registrant country</dt><dd>PA</dd>
+                <dt>Abuse contact</dt><dd>abuse@namesilo.com</dd>
+              </dl>
+              <p class="note" style="margin-top:12px">An SPF record of <span class="mono">+all</span> permits any host to send mail as this domain — consistent with follow-on phishing campaigns.</p>
+            </div>
+
+            <div data-panel="ssl" hidden>
+              <dl class="kv">
+                <dt>Issuer</dt><dd>Let's Encrypt R3</dd>
+                <dt>Serial</dt><dd>04:9A:17:B2:E0:C8:5D:31</dd>
+                <dt>Valid from</dt><dd>2024-06-02T05:02:00Z</dd>
+                <dt>Valid to</dt><dd>2024-08-31T05:01:59Z</dd>
+                <dt>SAN entries</dt><dd>secure-northbank-verify.com, www.secure-northbank-verify.com</dd>
+                <dt>SHA-256</dt><dd>9f2c41a7d8e0b35c7fa19d4c0e8b62f1a3c95d7e40b81c6a2f9d3e7b0c418d52</dd>
+                <dt>CT log first seen</dt><dd>2024-06-02T05:04:22Z</dd>
+              </dl>
+            </div>
+
+            <div data-panel="visual" hidden>
+              <div class="grid g2">
+                <div>
+                  <h4 style="font-size:.9rem;margin-bottom:8px">Rendered page analysis</h4>
+                  <p style="color:var(--text-secondary);font-size:.88rem">The captured DOM reproduces the legitimate Northbank login layout, including logo placement, field order and footer legal text. Submitted credentials are POSTed to an unrelated third-party endpoint.</p>
+                  <dl class="kv" style="margin-top:12px">
+                    <dt>Perceptual hash Δ</dt><dd>3 / 64 vs northbank.com</dd>
+                    <dt>Logo match</dt><dd>0.98</dd>
+                    <dt>Form action</dt><dd>https://api.collect-node07.top/p.php</dd>
+                    <dt>Obfuscated JS</dt><dd>true (2 bundles)</dd>
+                  </dl>
+                </div>
+                <div>
+                  <h4 style="font-size:.9rem;margin-bottom:8px">Capture</h4>
+                  <div style="border:1px solid var(--border);background:var(--surface-2);padding:14px;border-radius:3px">
+                    <div style="height:9px;width:60%;background:#1A2113;margin-bottom:10px"></div>
+                    <div style="height:26px;background:#151B12;border:1px solid var(--border);margin-bottom:8px"></div>
+                    <div style="height:26px;background:#151B12;border:1px solid var(--border);margin-bottom:8px"></div>
+                    <div style="height:26px;background:var(--accent-dark);width:45%"></div>
+                    <p class="note" style="margin-top:12px">Wireframe reconstruction of the captured login page. Full-resolution screenshot is included in the evidence bundle.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div data-panel="ml" hidden>
+              <div class="grid g2">
+                <div>
+                  <h4 style="font-size:.9rem;margin-bottom:8px">Feature contributions</h4>
+                  <div class="prow"><div class="top"><span>character_ngram_similarity</span><em>+0.31</em></div><div class="track"><i style="width:78%"></i></div></div>
+                  <div class="prow"><div class="top"><span>whois_age_days</span><em>+0.24</em></div><div class="track"><i style="width:62%"></i></div></div>
+                  <div class="prow"><div class="top"><span>asn_abuse_rate</span><em>+0.19</em></div><div class="track"><i style="width:49%"></i></div></div>
+                  <div class="prow"><div class="top"><span>visual_phash_delta</span><em>+0.17</em></div><div class="track"><i style="width:44%"></i></div></div>
+                  <div class="prow"><div class="top"><span>tls_lifetime_days</span><em>+0.06</em></div><div class="track"><i style="width:16%"></i></div></div>
+                </div>
+                <div>
+                  <dl class="kv">
+                    <dt>Model</dt><dd>pg-detect-v4.2</dd>
+                    <dt>Inference ID</dt><dd>inf_01HZY7K4M2Q8XR</dd>
+                    <dt>Confidence</dt><dd>0.964</dd>
+                    <dt>Decision threshold</dt><dd>0.780</dd>
+                    <dt>Latency</dt><dd>418 ms</dd>
+                  </dl>
+                  <p class="note" style="margin-top:12px">Contributions are SHAP values normalised to the classifier output. Review is still required before takedown submission.</p>
+                </div>
+              </div>
+            </div>
+
+            <div data-panel="timeline" hidden>
+              <ul class="tl">
+                <li><b>Domain registered</b><time>2024-06-02 04:18 UTC</time><p>NameSilo registration with privacy protection enabled.</p></li>
+                <li><b>Certificate issued</b><time>2024-06-02 05:02 UTC</time><p>Let's Encrypt certificate observed in CT log <span class="mono">Xenon2024</span>.</p></li>
+                <li><b>First detection</b><time>2024-06-05 11:47 UTC</time><p>Flagged by lexical monitor for Northbank Financial, score 81.</p></li>
+                <li><b>Content deployed</b><time>2024-06-07 22:30 UTC</time><p>Login clone published; score escalated to 98 (CRITICAL).</p></li>
+                <li><b>Evidence captured</b><time>2024-06-08 09:12 UTC</time><p>Screenshot, DOM snapshot and HAR archived to case PG‑2418.</p></li>
+              </ul>
+            </div>
+
+            <div data-panel="ioc" hidden>
+              <div class="table-wrap">
+                <table style="min-width:640px">
+                  <thead><tr><th scope="col">Type</th><th scope="col">Value</th><th scope="col">Context</th></tr></thead>
+                  <tbody>
+                    <tr><td>domain</td><td class="mono">secure-northbank-verify.com</td><td>Primary phishing host</td></tr>
+                    <tr><td>ipv4</td><td class="mono">203.0.113.47</td><td>A record, AS204601</td></tr>
+                    <tr><td>url</td><td class="mono">https://api.collect-node07.top/p.php</td><td>Credential exfiltration endpoint</td></tr>
+                    <tr><td>sha256</td><td class="mono">9f2c41a7d8e0b35c…c418d52</td><td>TLS certificate fingerprint</td></tr>
+                    <tr><td>email</td><td class="mono">reset-desk@northbank-verify.com</td><td>Observed in lure messages</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <button class="btn btn-sm" style="margin-top:12px" data-action="copy-ioc">Copy indicators</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== BRAND ========== -->
+      <section class="page" id="page-brand" aria-labelledby="br-h">
+        <div class="page-head">
+          <div>
+            <div class="t-accent" style="color:var(--accent-primary)">Continuous Coverage</div>
+            <h1 id="br-h" style="margin-top:6px">Brand Monitoring</h1>
+            <p>Permutation, homoglyph and keyword monitors running against registrar feeds and certificate transparency for each protected brand.</p>
+          </div>
+          <button class="btn btn-primary" id="addBrandBtn">Add brand</button>
+        </div>
+
+        <form class="card" id="brandSearchForm" style="margin-bottom:14px">
+          <div class="filterbar" style="border-bottom:0">
+            <div class="field" style="flex:1;min-width:220px;height:38px">
+              <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" stroke-width="1.6"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
+              <label class="sr-only" for="brandQuery">Search brand or suspicious domain</label>
+              <input id="brandQuery" placeholder="Search protected brand or lookalike domain…" style="font-family:var(--font-mono)" />
+            </div>
+            <button class="btn btn-primary" type="submit">Search</button>
+          </div>
+        </form>
+
+        <div class="grid g2" id="brandGrid"></div>
+      </section>
+
+      <!-- ========== ALERTS ========== -->
+      <section class="page" id="page-alerts" aria-labelledby="al-h">
+        <div class="page-head">
+          <div>
+            <div class="t-accent" style="color:var(--accent-primary)">Notification Stream</div>
+            <h1 id="al-h" style="margin-top:6px">Alerts</h1>
+            <p>Severity-ranked events from detection, monitoring and takedown workflows. Acknowledge to remove an item from the active queue.</p>
+          </div>
+          <button class="btn" id="ackAll">Acknowledge all</button>
+        </div>
+        <div class="card">
+          <div class="filterbar">
+            <div role="group" aria-label="Alert severity filter" style="display:flex;gap:6px;flex-wrap:wrap">
+              <button class="chip" data-asev="CRITICAL" aria-pressed="false">Critical</button>
+              <button class="chip" data-asev="HIGH" aria-pressed="false">High</button>
+              <button class="chip" data-asev="MEDIUM" aria-pressed="false">Medium</button>
+              <button class="chip" data-asev="LOW" aria-pressed="false">Low</button>
+            </div>
+            <span class="note mono" style="margin-left:auto" id="alertCount"></span>
+          </div>
+          <div id="alertList"></div>
+        </div>
+      </section>
+
+      <!-- ========== REPORTS ========== -->
+      <section class="page" id="page-reports" aria-labelledby="rp-h">
+        <div class="page-head">
+          <div>
+            <div class="t-accent" style="color:var(--accent-primary)">Scheduled Output</div>
+            <h1 id="rp-h" style="margin-top:6px">Reports</h1>
+            <p>Generated intelligence summaries for stakeholders, auditors and takedown partners.</p>
+          </div>
+          <button class="btn btn-primary" id="genReport">Generate report</button>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table style="min-width:760px">
+              <caption class="sr-only">Generated reports</caption>
+              <thead><tr><th scope="col">Report</th><th scope="col">Period</th><th scope="col">Format</th><th scope="col">Generated</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+              <tbody id="reportBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== SETTINGS ========== -->
+      <section class="page" id="page-settings" aria-labelledby="st-h">
+        <div class="page-head">
+          <div>
+            <div class="t-accent" style="color:var(--accent-primary)">Workspace</div>
+            <h1 id="st-h" style="margin-top:6px">Settings</h1>
+            <p>Detection thresholds, notification routing and workspace preferences. Changes apply to the current organisation only.</p>
+          </div>
+        </div>
+        <div class="grid g2">
+          <div class="card">
+            <div class="card-h"><h3>Detection thresholds</h3></div>
+            <div class="card-b">
+              <form id="settingsForm">
+                <div class="form-row">
+                  <label for="thresh">Alert threshold (risk score)</label>
+                  <input class="input" id="thresh" type="number" min="0" max="100" value="78" />
+                  <span class="hint">Domains scoring at or above this value raise an alert.</span>
+                </div>
+                <div class="form-row">
+                  <label for="cadence">Feed ingestion cadence</label>
+                  <select class="input" id="cadence" style="font-family:var(--font-ui)">
+                    <option>Every 5 minutes</option><option selected>Every 15 minutes</option><option>Hourly</option>
+                  </select>
+                </div>
+                <button class="btn btn-primary" type="submit">Save thresholds</button>
+              </form>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-h"><h3>Notifications</h3></div>
+            <div class="card-b">
+              <div class="switch"><div><b>Critical email alerts</b><small>Immediate delivery to the SOC distribution list</small></div><button class="tgl" role="switch" aria-checked="true" aria-label="Critical email alerts"></button></div>
+              <div class="switch"><div><b>Daily digest</b><small>Summary of new detections at 07:00 UTC</small></div><button class="tgl" role="switch" aria-checked="true" aria-label="Daily digest"></button></div>
+              <div class="switch"><div><b>Webhook forwarding</b><small>POST events to the configured SIEM endpoint</small></div><button class="tgl" role="switch" aria-checked="false" aria-label="Webhook forwarding"></button></div>
+              <div class="switch"><div><b>Takedown status updates</b><small>Notify when a registrar responds</small></div><button class="tgl" role="switch" aria-checked="true" aria-label="Takedown status updates"></button></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-box">
+    <div class="card-h"><h3 id="modalTitle">Add protected brand</h3><button class="icon-btn" id="modalClose" aria-label="Close dialog"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="card-b">
+      <form id="brandForm">
+        <div class="form-row">
+          <label for="bName">Brand name</label>
+          <input class="input" id="bName" style="font-family:var(--font-ui)" placeholder="Meridian Pay" />
+        </div>
+        <div class="form-row">
+          <label for="bDomain">Primary domain</label>
+          <input class="input" id="bDomain" placeholder="meridianpay.com" />
+          <span class="err" id="bErr" role="alert" hidden></span>
+        </div>
+        <div style="display:flex;gap:8px"><button class="btn btn-primary" type="submit">Start monitoring</button><button class="btn" type="button" id="modalCancel">Cancel</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+<div class="sr-only" role="status" aria-live="polite" id="srStatus"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------------- DATA ---------------- */
+const SEV = ["SAFE","LOW","MEDIUM","HIGH","CRITICAL"];
+const sevOf = s => s>=90?"CRITICAL":s>=75?"HIGH":s>=50?"MEDIUM":s>=25?"LOW":"SAFE";
+
+const THREATS = [
+  {domain:"secure-northbank-verify.com",score:98,brand:"Northbank Financial",firstSeen:"2024-06-05",ageDays:6,status:"Investigating"},
+  {domain:"northbank-online-secure.net",score:94,brand:"Northbank Financial",firstSeen:"2024-06-04",ageDays:11,status:"Takedown filed"},
+  {domain:"meridianpay-support.co",score:91,brand:"Meridian Pay",firstSeen:"2024-06-06",ageDays:3,status:"New"},
+  {domain:"rneridianpay.com",score:96,brand:"Meridian Pay",firstSeen:"2024-06-03",ageDays:9,status:"Investigating"},
+  {domain:"orbit-logistics-track.info",score:82,brand:"Orbit Logistics",firstSeen:"2024-06-02",ageDays:14,status:"New"},
+  {domain:"halcyon-health-portal.org",score:88,brand:"Halcyon Health",firstSeen:"2024-06-01",ageDays:21,status:"Investigating"},
+  {domain:"northbank.security-check.io",score:79,brand:"Northbank Financial",firstSeen:"2024-05-30",ageDays:38,status:"New"},
+  {domain:"meridian-pay.billing.app",score:64,brand:"Meridian Pay",firstSeen:"2024-05-29",ageDays:47,status:"New"},
+  {domain:"0rbitlogistics.com",score:73,brand:"Orbit Logistics",firstSeen:"2024-05-28",ageDays:52,status:"Takedown filed"},
+  {domain:"halcyonhealth-login.net",score:90,brand:"Halcyon Health",firstSeen:"2024-05-27",ageDays:60,status:"Resolved"},
+  {domain:"northbankfinancial.help",score:57,brand:"Northbank Financial",firstSeen:"2024-05-26",ageDays:74,status:"New"},
+  {domain:"orbitlogistlcs.net",score:86,brand:"Orbit Logistics",firstSeen:"2024-05-25",ageDays:81,status:"Investigating"},
+  {domain:"meridianpay-refund.site",score:93,brand:"Meridian Pay",firstSeen:"2024-05-24",ageDays:5,status:"Takedown filed"},
+  {domain:"halcyon.health-secure.co",score:41,brand:"Halcyon Health",firstSeen:"2024-05-23",ageDays:112,status:"Resolved"},
+  {domain:"nrthbank-alerts.com",score:89,brand:"Northbank Financial",firstSeen:"2024-05-22",ageDays:19,status:"New"},
+  {domain:"orbitlogistics-invoice.top",score:95,brand:"Orbit Logistics",firstSeen:"2024-05-21",ageDays:7,status:"Investigating"},
+  {domain:"meridiampay.com",score:77,brand:"Meridian Pay",firstSeen:"2024-05-20",ageDays:33,status:"New"},
+  {domain:"halcyonhealth.care-login.io",score:68,brand:"Halcyon Health",firstSeen:"2024-05-19",ageDays:29,status:"New"}
+];
+
+let ALERTS = [
+  {id:1,sev:"CRITICAL",title:"Live credential harvesting detected",desc:"secure-northbank-verify.com is serving an active clone of the Northbank login page.",time:"09:12 UTC · 8 Jun",ack:false},
+  {id:2,sev:"CRITICAL",title:"Certificate issued for lookalike domain",desc:"CT log entry observed for rneridianpay.com within 40 minutes of registration.",time:"07:48 UTC · 8 Jun",ack:false},
+  {id:3,sev:"HIGH",title:"MX record added to suspicious domain",desc:"orbitlogistics-invoice.top now accepts mail — invoice fraud campaign likely.",time:"22:04 UTC · 7 Jun",ack:false},
+  {id:4,sev:"HIGH",title:"Model confidence escalation",desc:"halcyonhealth-login.net re-scored from 71 to 90 after content deployment.",time:"18:31 UTC · 7 Jun",ack:true},
+  {id:5,sev:"MEDIUM",title:"Registrar acknowledged takedown",desc:"Case PG‑2402 accepted by registrar abuse desk; awaiting suspension.",time:"14:10 UTC · 7 Jun",ack:true},
+  {id:6,sev:"LOW",title:"New permutation candidate",desc:"northbankfinancial.help registered; score 57, below alert threshold.",time:"09:55 UTC · 7 Jun",ack:true}
+];
+
+const BRANDS = [
+  {name:"Northbank Financial",domain:"northbank.com",monitors:412,active:5,critical:2,status:"Active"},
+  {name:"Meridian Pay",domain:"meridianpay.com",monitors:389,active:4,critical:2,status:"Active"},
+  {name:"Orbit Logistics",domain:"orbitlogistics.com",monitors:264,active:4,critical:1,status:"Active"},
+  {name:"Halcyon Health",domain:"halcyonhealth.org",monitors:198,active:4,critical:0,status:"Paused"}
+];
+
+const REPORTS = [
+  {name:"Weekly threat summary",period:"2024‑06‑01 → 06‑07",fmt:"PDF",gen:"2024‑06‑08 06:00",status:"Ready"},
+  {name:"Executive brand exposure",period:"May 2024",fmt:"PDF",gen:"2024‑06‑01 06:00",status:"Ready"},
+  {name:"Takedown activity log",period:"Q2 2024 to date",fmt:"CSV",gen:"2024‑06‑07 06:00",status:"Ready"},
+  {name:"Indicator export (STIX)",period:"Last 30 days",fmt:"JSON",gen:"2024‑06‑08 06:05",status:"Processing"}
+];
+
+/* ---------------- HELPERS ---------------- */
+const $ = (s,r=document)=>r.querySelector(s);
+const $$ = (s,r=document)=>Array.from(r.querySelectorAll(s));
+const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const badge = sev => `<span class="badge sev-${sev}"><i class="sq" aria-hidden="true"></i>${sev}</span>`;
+
+function toast(title,msg){
+  const t=document.createElement("div");
+  t.className="toast";
+  t.innerHTML=`<b>${esc(title)}</b><small>${esc(msg)}</small>`;
+  $("#toasts").appendChild(t);
+  $("#srStatus").textContent=title+". "+msg;
+  setTimeout(()=>{t.style.opacity="0";t.style.transition="opacity .25s";setTimeout(()=>t.remove(),260);},3600);
+}
+
+/* ---------------- ROUTING ---------------- */
+const CRUMBS={dashboard:["Operations","Dashboard"],verify:["Operations","Domain Verification"],threats:["Operations","Threat Discovery"],investigation:["Operations","Investigations"],brand:["Intelligence","Brand Monitoring"],alerts:["Intelligence","Alerts"],reports:["Intelligence","Reports"],settings:["System","Settings"]};
+function go(route){
+  if(!CRUMBS[route]) route="dashboard";
+  $$(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+route));
+  $$(".nav-item").forEach(b=>{
+    const on=b.dataset.route===route;
+    if(on)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");
+  });
+  $("#crumb").innerHTML=`${CRUMBS[route][0]} / <b>${CRUMBS[route][1]}</b>`;
+  document.title=`PhishGuard AI — ${CRUMBS[route][1]}`;
+  window.scrollTo({top:0,behavior:"instant"});
+  closeSidebar();
+}
+$$(".nav-item").forEach(b=>b.addEventListener("click",()=>go(b.dataset.route)));
+document.addEventListener("click",e=>{
+  const g=e.target.closest("[data-goto]");
+  if(g)go(g.dataset.goto);
+});
+
+/* sidebar mobile */
+function openSidebar(){$("#sidebar").classList.add("open");$("#scrim").classList.add("on");$("#burger").setAttribute("aria-expanded","true");}
+function closeSidebar(){$("#sidebar").classList.remove("open");$("#scrim").classList.remove("on");$("#burger").setAttribute("aria-expanded","false");}
+$("#burger").addEventListener("click",()=>$("#sidebar").classList.contains("open")?closeSidebar():openSidebar());
+$("#scrim").addEventListener("click",closeSidebar);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeSidebar();closeModal();}});
+
+/* ---------------- DASHBOARD ---------------- */
+const CHART=[
+  {d:"Jun 02",c:4,h:9,m:14,l:22},{d:"Jun 03",c:6,h:11,m:12,l:19},{d:"Jun 04",c:3,h:14,m:17,l:25},
+  {d:"Jun 05",c:8,h:12,m:15,l:18},{d:"Jun 06",c:5,h:16,m:19,l:24},{d:"Jun 07",c:9,h:13,m:11,l:20},{d:"Jun 08",c:7,h:10,m:16,l:21}
+];
+function renderChart(){
+  const max=Math.max(...CHART.map(x=>x.c+x.h+x.m+x.l));
+  $("#bars").innerHTML=CHART.map(x=>{
+    const tot=x.c+x.h+x.m+x.l;
+    const px=v=>(v/max*100)+"%";
+    return `<div class="col" title="${x.d}: ${tot} detections">
+      <div class="seg" style="height:${px(x.c)};background:var(--sev-critical)"></div>
+      <div class="seg" style="height:${px(x.h)};background:var(--sev-high)"></div>
+      <div class="seg" style="height:${px(x.m)};background:var(--sev-medium)"></div>
+      <div class="seg" style="height:${px(x.l)};background:var(--sev-low)"></div>
+    </div>`;}).join("");
+  $("#barLabels").innerHTML=CHART.map(x=>`<div class="lbl" style="flex:1">${x.d}</div>`).join("");
+  $("#chartTotal").textContent=CHART.reduce((a,b)=>a+b.c+b.h+b.m+b.l,0)+" total";
+}
+function renderDash(){
+  const top=[...THREATS].sort((a,b)=>b.score-a.score).slice(0,6);
+  $("#dashTable tbody").innerHTML=top.map(t=>`<tr>
+    <td class="mono">${esc(t.domain)}</td>
+    <td><span class="mono" style="margin-right:6px">${t.score}</span>${badge(sevOf(t.score))}</td>
+    <td>${esc(t.brand)}</td>
+    <td class="mono">${t.firstSeen}</td>
+    <td><span class="badge badge-status">${esc(t.status)}</span></td></tr>`).join("");
+  $("#dashAlerts").innerHTML=ALERTS.slice(0,4).map(alertHTML).join("");
+}
+function alertHTML(a){
+  return `<div class="alert" data-alert="${a.id}">
+    <div class="ai sev-${a.sev}" aria-hidden="true"><span class="badge sev-${a.sev}" style="border:0;background:none;padding:0"><i class="sq"></i></span></div>
+    <div style="min-width:0;flex:1">
+      <h4>${esc(a.title)} ${badge(a.sev)}${a.ack?'<span class="badge badge-status">ACK</span>':''}</h4>
+      <p>${esc(a.desc)}</p>
+      <time>${esc(a.time)}</time>
+      <div class="alert-actions">
+        <button class="btn btn-sm" data-act="view" data-id="${a.id}">Investigate</button>
+        ${a.ack?'':`<button class="btn btn-sm" data-act="ack" data-id="${a.id}">Acknowledge</button>`}
+      </div>
+    </div></div>`;
+}
+$("#refreshBtn").addEventListener("click",e=>{
+  const b=e.currentTarget;b.disabled=true;const old=b.innerHTML;
+  b.innerHTML='<span class="spin"></span> Refreshing';
+  setTimeout(()=>{b.disabled=false;b.innerHTML=old;renderChart();toast("Feed refreshed","Ingestion cycle complete — 3 new candidates queued.");},1100);
+});
+
+/* ---------------- THREATS ---------------- */
+let sortKey="score",sortDir=-1,page=0,perPage=8,sevFilter=new Set();
+function filtered(){
+  const q=$("#thrSearch").value.trim().toLowerCase();
+  const brand=$("#thrBrand").value, st=$("#thrStatus").value;
+  return THREATS.filter(t=>{
+    if(q && !(t.domain.toLowerCase().includes(q)||t.brand.toLowerCase().includes(q)))return false;
+    if(brand && t.brand!==brand)return false;
+    if(st && t.status!==st)return false;
+    if(sevFilter.size && !sevFilter.has(sevOf(t.score)))return false;
+    return true;
+  }).sort((a,b)=>{
+    const x=a[sortKey],y=b[sortKey];
+    return (typeof x==="number"? x-y : String(x).localeCompare(String(y)))*sortDir;
+  });
+}
+function renderThreats(){
+  const rows=filtered();
+  const pages=Math.max(1,Math.ceil(rows.length/perPage));
+  page=Math.min(page,pages-1);
+  const slice=rows.slice(page*perPage,page*perPage+perPage);
+  $("#threatBody").innerHTML=slice.map(t=>`<tr>
+    <td class="mono">${esc(t.domain)}</td>
+    <td><span class="mono" style="margin-right:6px">${t.score}</span>${badge(sevOf(t.score))}</td>
+    <td>${esc(t.brand)}</td>
+    <td class="mono">${t.firstSeen}</td>
+    <td class="mono">${t.ageDays}d<span class="cell-sub">${t.ageDays<30?"newly registered":"established"}</span></td>
+    <td><span class="badge badge-status">${esc(t.status)}</span></td>
+    <td><button class="btn btn-sm" data-act="investigate" data-domain="${esc(t.domain)}">Investigate</button></td>
+  </tr>`).join("");
+  $("#threatEmpty").hidden=rows.length>0;
+  $("#threatCount").textContent=`${rows.length} result${rows.length===1?"":"s"} · page ${page+1} of ${pages}`;
+  $("#prevPage").disabled=page===0;
+  $("#nextPage").disabled=page>=pages-1;
+  $("#navThreats").textContent=THREATS.filter(t=>t.status!=="Resolved").length;
+  $$("#threatTable th.sortable").forEach(th=>{
+    if(th.dataset.key===sortKey)th.setAttribute("aria-sort",sortDir===1?"ascending":"descending");
+    else th.removeAttribute("aria-sort");
+    const a=th.querySelector(".arrow"); if(a)a.textContent = th.dataset.key===sortKey ? (sortDir===1?"▲":"▼") : "▲";
+  });
+}
+$$("#threatTable th.sortable").forEach(th=>th.addEventListener("click",()=>{
+  if(sortKey===th.dataset.key)sortDir*=-1;else{sortKey=th.dataset.key;sortDir=th.dataset.key==="score"?-1:1;}
+  page=0;renderThreats();
+}));
+["#thrSearch","#thrBrand","#thrStatus"].forEach(s=>$(s).addEventListener("input",()=>{page=0;renderThreats();}));
+$$("[data-sev]").forEach(c=>c.addEventListener("click",()=>{
+  const s=c.dataset.sev;
+  if(sevFilter.has(s)){sevFilter.delete(s);c.setAttribute("aria-pressed","false");}
+  else{sevFilter.add(s);c.setAttribute("aria-pressed","true");}
+  page=0;renderThreats();
+}));
+$("#clearFilters").addEventListener("click",()=>{
+  $("#thrSearch").value="";$("#thrBrand").value="";$("#thrStatus").value="";
+  sevFilter.clear();$$("[data-sev]").forEach(c=>c.setAttribute("aria-pressed","false"));
+  page=0;renderThreats();toast("Filters reset","Showing the full detection queue.");
+});
+$("#prevPage").addEventListener("click",()=>{if(page>0){page--;renderThreats();}});
+$("#nextPage").addEventListener("click",()=>{page++;renderThreats();});
+$("#exportThreats").addEventListener("click",()=>{
+  const rows=filtered();
+  const csv=["domain,risk,severity,brand,first_seen,age_days,status"]
+    .concat(rows.map(t=>[t.domain,t.score,sevOf(t.score),t.brand,t.firstSeen,t.ageDays,t.status].join(","))).join("\n");
+  const url=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
+  const a=document.createElement("a");a.href=url;a.download="phishguard-threats.csv";a.click();
+  URL.revokeObjectURL(url);
+  toast("Export ready",`${rows.length} rows written to phishguard-threats.csv.`);
+});
+
+/* ---------------- VERIFY ---------------- */
+const STEPS=["Normalise hostname","DNS resolution","WHOIS lookup","TLS certificate","Page render & capture","Visual similarity","ML risk scoring"];
+function renderPipe(state){
+  $("#pipe").innerHTML=STEPS.map((s,i)=>{
+    const st=state==null?"idle":(i<state?"done":i===state?"active":"idle");
+    const label=st==="done"?"complete":st==="active"?'<span class="spin"></span>':"pending";
+    return `<div class="pstep" data-state="${st}"><span class="n">${i+1}</span><span class="t">${s}</span><span class="s">${label}</span></div>`;
+  }).join("");
+}
+renderPipe(null);
+$("#sampleBtn").addEventListener("click",()=>{$("#domainInput").value="secure-northbank-verify.com";$("#domainErr").hidden=true;});
+$("#resetBtn").addEventListener("click",()=>{
+  setTimeout(()=>{$("#domainErr").hidden=true;renderPipe(null);$("#pipeState").textContent="Idle";
+  $("#verifyResult").hidden=true;$("#verifyEmpty").hidden=false;},0);
+});
+$("#verifyForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const raw=$("#domainInput").value.trim().replace(/^https?:\/\//i,"").replace(/\/.*$/,"");
+  const err=$("#domainErr");
+  if(!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(raw)){
+    err.textContent="Enter a valid hostname, for example secure-login.example.com";err.hidden=false;
+    $("#domainInput").focus();return;
+  }
+  err.hidden=true;
+  const btn=$("#runBtn");btn.disabled=true;btn.innerHTML='<span class="spin"></span> Analysing';
+  $("#verifyEmpty").hidden=true;$("#verifyResult").hidden=true;
+  let i=0;$("#pipeState").textContent="Running";
+  renderPipe(0);
+  const iv=setInterval(()=>{
+    i++;
+    if(i>=STEPS.length){
+      clearInterval(iv);renderPipe(STEPS.length);$("#pipeState").textContent="Complete";
+      btn.disabled=false;btn.textContent="Run analysis";
+      const known=THREATS.find(t=>t.domain===raw);
+      const score=known?known.score:Math.max(12,Math.min(97,(raw.length*7+raw.split("-").length*13)%100));
+      showResult(raw,score);
+    } else renderPipe(i);
+  },420);
+});
+function showResult(host,score){
+  const sev=sevOf(score);
+  const colors={SAFE:"var(--sev-safe)",LOW:"var(--sev-low)",MEDIUM:"var(--sev-medium)",HIGH:"var(--sev-high)",CRITICAL:"var(--sev-critical)"};
+  $("#verifyResult").hidden=false;
+  $("#vHost").textContent=host;
+  $("#vClass").textContent=sev;$("#vClass").style.color=colors[sev];
+  $("#vScore").style.color=colors[sev];
+  $("#vMeter").style.background=colors[sev];
+  const exp={
+    CRITICAL:"Active impersonation infrastructure. Escalate immediately and prepare a takedown request.",
+    HIGH:"Strong impersonation signals across naming, hosting and certificate telemetry. Analyst review required.",
+    MEDIUM:"Partial similarity detected. Monitor for content deployment before escalating.",
+    LOW:"Weak similarity signals. Retained for passive monitoring only.",
+    SAFE:"No meaningful impersonation signals detected against the selected brand."
+  }[sev];
+  $("#vExp").textContent=exp;
+  let n=0;const target=score;
+  const t=setInterval(()=>{n+=Math.max(1,Math.round(target/22));if(n>=target){n=target;clearInterval(t);}
+    $("#vScore").textContent=n;$("#vMeter").style.width=n+"%";},28);
+  $("#srStatus").textContent=`Analysis complete. ${host} scored ${score} out of 100, classified ${sev}.`;
+}
+$("#openInvestigation").addEventListener("click",()=>go("investigation"));
+
+/* ---------------- INVESTIGATION TABS ---------------- */
+$$(".tab").forEach(t=>t.addEventListener("click",()=>{
+  $$(".tab").forEach(x=>x.setAttribute("aria-selected",String(x===t)));
+  $$("[data-panel]").forEach(p=>p.hidden=p.dataset.panel!==t.dataset.tab);
+}));
+document.addEventListener("click",e=>{
+  const a=e.target.closest("[data-action]");if(!a)return;
+  if(a.dataset.action==="takedown"){a.disabled=true;a.innerHTML='<span class="spin"></span> Filing';
+    setTimeout(()=>{a.disabled=false;a.textContent="Takedown filed";toast("Takedown submitted","Registrar abuse desk notified for case PG‑2418.");},1000);}
+  if(a.dataset.action==="evidence")toast("Evidence bundle","Screenshot, DOM snapshot and HAR queued for download.");
+  if(a.dataset.action==="copy-ioc"){
+    const text=$$("[data-panel='ioc'] tbody .mono").map(td=>td.textContent).join("\n");
+    if(navigator.clipboard)navigator.clipboard.writeText(text).catch(()=>{});
+    toast("Indicators copied","5 indicators copied to the clipboard.");
+  }
+});
+
+/* ---------------- BRAND ---------------- */
+function renderBrands(filter=""){
+  const q=filter.toLowerCase();
+  const list=BRANDS.filter(b=>!q||b.name.toLowerCase().includes(q)||b.domain.includes(q));
+  if(!list.length){$("#brandGrid").innerHTML=`<div class="card empty" style="grid-column:1/-1"><h4>No protected brands match "${esc(filter)}"</h4><p class="note">Try a different name, or add the brand to begin monitoring.</p></div>`;return;}
+  $("#brandGrid").innerHTML=list.map(b=>{
+    const dom=THREATS.filter(t=>t.brand===b.name).sort((x,y)=>y.score-x.score).slice(0,3);
+    return `<div class="card">
+      <div class="card-h">
+        <div><h3>${esc(b.name)}</h3><span class="mono note">${esc(b.domain)}</span></div>
+        <span class="badge ${b.status==="Active"?"sev-SAFE":"badge-status"}"><i class="sq" aria-hidden="true"></i>${b.status.toUpperCase()}</span>
+      </div>
+      <div class="card-b">
+        <div class="grid g3" style="gap:10px;margin-bottom:12px">
+          <div><div class="t-accent" style="color:var(--text-secondary)">Monitors</div><div class="mono" style="font-size:1.1rem;color:var(--text-primary)">${b.monitors}</div></div>
+          <div><div class="t-accent" style="color:var(--text-secondary)">Suspicious</div><div class="mono" style="font-size:1.1rem;color:var(--text-primary)">${b.active}</div></div>
+          <div><div class="t-accent" style="color:var(--text-secondary)">Critical</div><div class="mono" style="font-size:1.1rem;color:${b.critical?"var(--sev-critical)":"var(--text-primary)"}">${b.critical}</div></div>
+        </div>
+        <table style="min-width:0">
+          <thead><tr><th scope="col">Suspicious domain</th><th scope="col">Risk</th></tr></thead>
+          <tbody>${dom.map(d=>`<tr><td class="mono" style="padding-left:0">${esc(d.domain)}</td><td style="text-align:right">${badge(sevOf(d.score))}</td></tr>`).join("")}</tbody>
+        </table>
+        <button class="btn btn-sm" style="margin-top:12px" data-brand-view="${esc(b.name)}">View all detections</button>
+      </div></div>`;
+  }).join("");
+}
+$("#brandSearchForm").addEventListener("submit",e=>{e.preventDefault();renderBrands($("#brandQuery").value.trim());});
+$("#brandQuery").addEventListener("input",e=>renderBrands(e.target.value.trim()));
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-brand-view]");if(!b)return;
+  go("threats");$("#thrBrand").value=b.dataset.brandView;page=0;renderThreats();
+});
+
+/* modal */
+function openModal(){$("#modal").classList.add("on");$("#bName").focus();}
+function closeModal(){$("#modal").classList.remove("on");}
+$("#addBrandBtn").addEventListener("click",openModal);
+$("#modalClose").addEventListener("click",closeModal);
+$("#modalCancel").addEventListener("click",closeModal);
+$("#modal").addEventListener("click",e=>{if(e.target===$("#modal"))closeModal();});
+$("#brandForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const n=$("#bName").value.trim(),d=$("#bDomain").value.trim();
+  const err=$("#bErr");
+  if(!n||!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(d)){err.textContent="Provide a brand name and a valid primary domain.";err.hidden=false;return;}
+  err.hidden=true;
+  BRANDS.push({name:n,domain:d,monitors:0,active:0,critical:0,status:"Active"});
+  renderBrands($("#brandQuery").value.trim());closeModal();
+  $("#bName").value="";$("#bDomain").value="";
+  toast("Brand added",`${n} is now monitored. First scan starts on the next ingestion cycle.`);
+});
+
+/* ---------------- ALERTS ---------------- */
+let aFilter=new Set();
+function renderAlerts(){
+  const list=ALERTS.filter(a=>!aFilter.size||aFilter.has(a.sev));
+  $("#alertList").innerHTML=list.length?list.map(alertHTML).join(""):
+    `<div class="empty"><h4>No alerts in this severity range</h4><p class="note">Clear the severity filters to see the full stream.</p></div>`;
+  const unread=ALERTS.filter(a=>!a.ack).length;
+  $("#navAlerts").textContent=unread;
+  $("#alertCount").textContent=`${list.length} shown · ${unread} unacknowledged`;
+  $("#alertDot").style.display=unread?"block":"none";
+  $("#alertsBtn").setAttribute("aria-label",`Open alerts (${unread} unread)`);
+}
+$$("[data-asev]").forEach(c=>c.addEventListener("click",()=>{
+  const s=c.dataset.asev;
+  if(aFilter.has(s)){aFilter.delete(s);c.setAttribute("aria-pressed","false");}
+  else{aFilter.add(s);c.setAttribute("aria-pressed","true");}
+  renderAlerts();
+}));
+$("#ackAll").addEventListener("click",()=>{
+  ALERTS=ALERTS.map(a=>({...a,ack:true}));renderAlerts();renderDash();
+  toast("Alerts acknowledged","All active alerts moved to the reviewed queue.");
+});
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-act]");if(!b)return;
+  if(b.dataset.act==="ack"){
+    const a=ALERTS.find(x=>x.id===+b.dataset.id);if(a)a.ack=true;
+    renderAlerts();renderDash();toast("Acknowledged","Alert removed from the active queue.");
+  }
+  if(b.dataset.act==="view")go("investigation");
+  if(b.dataset.act==="investigate"){go("investigation");toast("Case opened",`Loaded investigation for ${b.dataset.domain}.`);}
+});
+$("#alertsBtn").addEventListener("click",()=>go("alerts"));
+$("#userBtn").addEventListener("click",()=>go("settings"));
+
+/* ---------------- REPORTS ---------------- */
+function renderReports(){
+  $("#reportBody").innerHTML=REPORTS.map((r,i)=>`<tr>
+    <td>${esc(r.name)}</td><td class="mono">${esc(r.period)}</td><td class="mono">${r.fmt}</td>
+    <td class="mono">${esc(r.gen)}</td>
+    <td><span class="badge ${r.status==="Ready"?"sev-SAFE":"badge-status"}"><i class="sq" aria-hidden="true"></i>${r.status.toUpperCase()}</span></td>
+    <td><button class="btn btn-sm" data-report="${i}" ${r.status!=="Ready"?"disabled":""}>Download</button></td></tr>`).join("");
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-report]");if(!b)return;
+  toast("Download started",`${REPORTS[+b.dataset.report].name} is being prepared.`);
+});
+$("#genReport").addEventListener("click",e=>{
+  const b=e.currentTarget;b.disabled=true;b.innerHTML='<span class="spin"></span> Generating';
+  setTimeout(()=>{
+    REPORTS.unshift({name:"Ad-hoc threat snapshot",period:"Last 24 hours",fmt:"PDF",gen:new Date().toISOString().slice(0,16).replace("T"," "),status:"Ready"});
+    renderReports();b.disabled=false;b.textContent="Generate report";
+    toast("Report generated","Ad-hoc threat snapshot is ready to download.");
+  },1300);
+});
+
+/* ---------------- SETTINGS ---------------- */
+$("#settingsForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const v=+$("#thresh").value;
+  if(isNaN(v)||v<0||v>100){toast("Invalid threshold","Enter a value between 0 and 100.");return;}
+  toast("Settings saved",`Alert threshold set to ${v} · cadence ${$("#cadence").value.toLowerCase()}.`);
+});
+$$(".tgl").forEach(t=>t.addEventListener("click",()=>{
+  const on=t.getAttribute("aria-checked")==="true";
+  t.setAttribute("aria-checked",String(!on));
+  toast("Preference updated",`${t.getAttribute("aria-label")} ${!on?"enabled":"disabled"}.`);
+}));
+
+/* ---------------- GLOBAL SEARCH ---------------- */
+$("#globalSearchForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const q=$("#globalSearch").value.trim();
+  if(!q)return;
+  go("threats");$("#thrSearch").value=q;page=0;renderThreats();
+  toast("Search applied",`Filtering the detection queue for "${q}".`);
+});
+
+/* ---------------- INIT ---------------- */
+$("#thrBrand").innerHTML='<option value="">All brands</option>'+
+  [...new Set(THREATS.map(t=>t.brand))].map(b=>`<option>${esc(b)}</option>`).join("");
+$(".card.stat .v.mono").textContent="184,920";
+renderChart();renderDash();renderThreats();renderBrands();renderAlerts();renderReports();
+})();
+</script>
+</body>
+</html>
